@@ -1,6 +1,5 @@
-# pull official base image
-FROM python:3.8.1-alpine
-
+# Python 3.13 ARM-based image
+FROM --platform=linux/arm64 python:3.13-slim
 # set work directory
 WORKDIR /src
 
@@ -8,17 +7,21 @@ WORKDIR /src
 ENV PYTHONDONTWRITEBYTECODE 1
 ENV PYTHONUNBUFFERED 1
 
-# copy requirements file
-COPY ./requirements.txt /src/requirements.txt
+# Install uv package manager
+RUN pip install --no-cache-dir uv
 
-# install dependencies
-RUN set -eux \
-    && apk add --no-cache --virtual .build-deps build-base \
-    libressl-dev libffi-dev gcc musl-dev python3-dev \
-    postgresql-dev \
-    && pip install --upgrade pip setuptools wheel \
-    && pip install -r /src/requirements.txt \
-    && rm -rf /root/.cache/pip
-
-# copy project
+# Copy application files
 COPY . /src/
+
+# Install dependencies (Auto-detects pyproject.toml or requirements.txt)
+RUN uv pip install --system -r requirements.txt
+
+# Set the correct Python path
+ENV PYTHONPATH=/src
+
+
+# Expose correct port
+EXPOSE 8000
+
+# Correct start command
+ENTRYPOINT ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

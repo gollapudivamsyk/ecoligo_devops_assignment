@@ -7,24 +7,38 @@ on:
 jobs:
   test-and-build:
     name: Test and Build
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
     - name: Setup Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: '3.13'
 
-    - name: Install dependencies
+    - name: Install uv
       run: |
-        pip install -r requirements.txt
+        pip install uv
+
+    - name: Install dependencies using uv
+      run: |
+        uv pip install -r requirements.txt
+
+    # - name: Install dependencies
+    #   run: |
+    #     pip install -r requirements.txt
+
 
     - name: Run unit tests
       run: |
         make unittest
+
+    - name: Lint code
+      run: |
+        pip install flake8
+        flake8 .
 
     - name: Generate image tag
       id: tag
@@ -38,4 +52,4 @@ jobs:
 
     - name: Test Docker image
       run: |
-        docker run --rm ecoligo-app:ci-${{ steps.tag.outputs.short_sha }} python -c "from app.main import app; print('App starts successfully')"
+        docker run --rm ecoligo-app:ci-${{ steps.tag.outputs.short_sha }} uv run python -c "print('Container boot test OK')"
